@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Royal Bear Casino: verify a bet</title>
+<style>
+:root{--bg:#050b22;--p:#0a1538;--ln:#1f3376;--gold:#ffd23f;--mut:#8fa0d0;--g:#2ad17a;--r:#ff4d5a;color-scheme:dark}
+body{margin:0;background:var(--bg);color:#e8edff;font:15px/1.5 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 18px 60px}
+h1{margin:0 0 4px;font-size:28px}.sub,.tot{color:var(--mut)}
+.panel{background:var(--p);border:1px solid var(--ln);border-radius:10px;padding:20px;margin-top:18px}
+label{display:block;margin:14px 0 4px;color:var(--mut);font-size:13px}
+input,textarea{width:100%;box-sizing:border-box;background:#050b22;color:#e8edff;border:1px solid var(--ln);border-radius:8px;padding:10px;font:13px ui-monospace,monospace}
+textarea{min-height:120px}
+button{margin-top:16px;padding:12px 20px;background:var(--gold);color:#050b22;border:0;border-radius:8px;font-weight:800;font-size:15px;cursor:pointer}
+.ht{width:100%;border-collapse:collapse;font-size:14px;margin-top:14px}.ht td{padding:8px 10px;border-bottom:1px solid var(--ln);vertical-align:top}
+.up{color:var(--g)}.dn{color:var(--r)}.lab{margin-top:14px;color:var(--mut);font-size:13px}code{word-break:break-all}
+</style></head><body><main>
+<h1>Verify a bet</h1>
+<p class="sub">This page works on its own and sends nothing anywhere. Keep it together with <code>fair.js</code> if you want to run it offline.</p>
+<div class="panel"><b>1. Replay a whole bet</b>
+<p class="tot">On the Fairness page press <i>Verify</i> on a bet, then <i>Copy round data</i>, and paste it here. The server seed must have been revealed by changing your seeds.</p>
+<textarea id="rd" placeholder='{"game":"coin", ...}'></textarea><button onclick="runRound()">Verify round</button><div id="o1"></div></div>
+<div class="panel"><b>2. Only generate the random numbers</b>
+<label>Server seed (revealed)</label><input id="ss"><label>Server seed fingerprint you saw before betting (optional)</label><input id="sh">
+<label>Client seed</label><input id="cs"><label>Nonce (bet number, starts at 0)</label><input id="nn" value="0"><label>How many numbers</label><input id="cn" value="10">
+<button onclick="runRaw()">Generate</button><div id="o2"></div></div>
+<script src="fair.js"></script>
+<script>
+const $=i=>document.getElementById(i);
+async function runRound(){try{$('o1').innerHTML=Fair.html(await Fair.verifyRecord(JSON.parse($('rd').value)))}catch(e){$('o1').textContent='Could not verify: '+e.message}}
+async function runRaw(){try{const s=$('ss').value.trim(),W=await Fair.words(s,$('cs').value,+$('nn').value,Math.min(200,+$('cn').value||10));const hs=await Fair.sha256(s),sh0=$('sh').value.trim();let h=sh0?(hs===sh0?Fair.banner(true,'Verified: random numbers fixed before the bet','The server seed matches the fingerprint you entered, so it existed before the bet and was not swapped. The random numbers below come from it.'):Fair.banner(false,'Verification failed','The server seed does not match the fingerprint you entered.')):'<div class="tot" style="margin-top:14px">Enter the fingerprint you saw before betting to get a verified / failed result.</div>';h+='<table class="ht"><tr><td>SHA-256(server seed)</td><td><code>'+await Fair.sha256(s)+'</code>';const sh=$('sh').value.trim();if(sh)h+=(await Fair.sha256(s))===sh?' <b class="up">✓ matches</b>':' <b class="dn">✗ does not match</b>';h+='</td></tr>'+W.map((x,i)=>'<tr><td>#'+i+'</td><td>'+x+' &nbsp; → &nbsp; '+(x/4294967296).toFixed(8)+'</td></tr>').join('')+'</table>';$('o2').innerHTML=h}catch(e){$('o2').textContent='Error: '+e.message}}
+</script></main></body></html>

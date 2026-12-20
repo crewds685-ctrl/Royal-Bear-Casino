@@ -1,0 +1,10 @@
+node_modules/
+.env
+_env
+casino.db
+casino.db-*
+cloudflared.exe
+config.yml
+*.zip
+server-backup.js
+coinflip-bee-preview.png

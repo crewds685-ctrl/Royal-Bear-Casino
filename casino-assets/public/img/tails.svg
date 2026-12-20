@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><radialGradient id="g" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#fff0a0"/><stop offset="1" stop-color="#e3a516"/></radialGradient><polygon id="h" points="0,-24 20.8,-12 20.8,12 0,24 -20.8,12 -20.8,-12"/></defs>
+<circle cx="100" cy="100" r="97" fill="url(#g)" stroke="#a86f08" stroke-width="5"/><circle cx="100" cy="100" r="83" fill="none" stroke="#a86f08" stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round"/>
+<g fill="#ffc928" stroke="#8a5a00" stroke-width="4" stroke-linejoin="round"><use href="#h" x="79" y="62"/><use href="#h" x="121" y="62"/><use href="#h" x="58" y="98"/><use href="#h" x="142" y="98"/><use href="#h" x="79" y="134"/><use href="#h" x="121" y="134"/><use href="#h" x="100" y="98" fill="#c27c0a"/></g>
+<path d="M100 83c8 11 12 17 12 22a12 12 0 0 1-24 0c0-5 4-11 12-22z" fill="#fff2b0" stroke="#8a5a00" stroke-width="3"/></svg>
