@@ -1,7 +1,5 @@
 // Casino server: Discord bot + Discord login + wallet + provably server-side games.
-const { spawn } = require('child_process');
 let currentWebsiteLink = null;
-let tunnelProcess = null;
 const crypto = require('crypto'), express = require('express'), cookies = require('cookie-session'), Database = require('better-sqlite3');
 const { Client, GatewayIntentBits, REST, Routes, SlashCommandBuilder, PermissionFlagsBits, EmbedBuilder, AttachmentBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ModalBuilder, TextInputBuilder, TextInputStyle, ChannelType } = require('discord.js');
 const path = require('path');
@@ -14,7 +12,7 @@ const COINCRASH_EXTRA = E.COINCRASH_EXTRA === undefined ? 0.075 : +E.COINCRASH_E
 const CRASH_SPEED = Math.max(0.05, +E.CRASH_SPEED || 0.22); // Manual Crash: multiplier growth per second (e^(speed x seconds)). The old value was 0.15
 
 /* ---------- wallet ---------- */
-const db = new Database('casino.db');
+const db = new Database(E.DB_PATH || path.join(__dirname, 'casino.db'));
 db.exec(`create table if not exists users(id text primary key,name text,bal integer not null default 0);
 create table if not exists ledger(ts integer,uid text,delta integer,why text,by text)`);
 if (!db.prepare('pragma table_info(users)').all().some(c => c.name === 'wagered')) {
@@ -905,82 +903,6 @@ function live(game, me, b, o, m) {
 }
 
 /* ---------- website ---------- */
-/* ---------- temporary Cloudflare links ---------- */
-let tunnelRefreshing = false;
-
-function createQuickTunnel() {
-  return new Promise((resolve, reject) => {
-    const port = E.PORT || 3000;
-    const child = spawn(
-      require('path').join(__dirname, 'cloudflared.exe'),
-      ['tunnel', '--url', `http://localhost:${port}`],
-      { cwd: __dirname, windowsHide: true }
-    );
-
-    let output = '';
-    let finished = false;
-
-    const timeout = setTimeout(() => {
-      if (!finished) {
-        finished = true;
-        child.kill();
-        reject(new Error('Cloudflare took too long to create a link.'));
-      }
-    }, 60000);
-
-    const checkOutput = data => {
-      output += data.toString();
-      const match = output.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i);
-
-      if (match && !finished) {
-        finished = true;
-        clearTimeout(timeout);
-        resolve({ url: match[0], process: child });
-      }
-    };
-
-    child.stdout.on('data', checkOutput);
-    child.stderr.on('data', checkOutput);
-
-    child.on('error', error => {
-      if (!finished) {
-        finished = true;
-        clearTimeout(timeout);
-        reject(error);
-      }
-    });
-
-    child.on('exit', () => {
-      if (!finished) {
-        finished = true;
-        clearTimeout(timeout);
-        reject(new Error('Cloudflare stopped before creating a link.'));
-      }
-    });
-  });
-}
-
-async function refreshTunnel() {
-  if (tunnelRefreshing) return;
-  tunnelRefreshing = true;
-
-  try {
-    const next = await createQuickTunnel();
-    const old = tunnelProcess;
-
-    tunnelProcess = next.process;
-    currentWebsiteLink = next.url;
-
-    console.log('Current website link: ' + currentWebsiteLink);
-
-    if (old) old.kill();
-  } catch (error) {
-    console.error('Could not refresh Cloudflare link:', error.message);
-  } finally {
-    tunnelRefreshing = false;
-  }
-}
-const BASE = E.BASE_URL || 'http://localhost:3000', redir = BASE + '/auth/callback';
 const app = express(); app.set('trust proxy', 1);
 app.use(express.json(), cookies({ name: 'casino', keys: [E.SESSION_SECRET], maxAge: 864e5, httpOnly: true, sameSite: 'lax', secure: BASE.startsWith('https') }));
 app.use(express.static('public'));
@@ -1134,12 +1056,8 @@ app.post('/api/g/:game/:a', auth, (req, res) => {
 });
 
 app.listen(E.PORT || 3000, () => {
-  console.log('Casino on ' + BASE);
-  if (BASE.startsWith('http://localhost')) {
-    refreshTunnel();
-    setInterval(refreshTunnel, 10 * 60 * 1000);
-  } else {
-    currentWebsiteLink = BASE; // fixed address: no random Cloudflare link needed
-  }
+  currentWebsiteLink = BASE;
+  console.log('Casino running at ' + BASE);
 });
+
 bot.login(E.BOT_TOKEN);

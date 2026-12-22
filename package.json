@@ -2,7 +2,9 @@
   "name": "discord-casino",
   "version": "1.0.0",
   "private": true,
-  "scripts": { "start": "node --env-file=.env server.js" },
+ "scripts": {
+  "start": "node server.js"
+},
   "engines": { "node": ">=20.6" },
   "dependencies": {
     "better-sqlite3": "^11.3.0",
